@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Cyclery · Botiga especialitzada Specialized al Bages</title>
+  <meta name="description" content="The Cyclery, botiga especialitzada Specialized a Sant Fruitós de Bages: bicicletes, S-Works, equipament, taller i Body Geometry Fit.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a0a0b">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0a0b'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23fff' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23e1261c'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://images.unsplash.com">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,300..900;1,62..125,700..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estils.css">
+</head>
+<body>
+  <a class="salta" href="#app" onclick="event.preventDefault();document.getElementById('app').focus()">Salta al contingut</a>
+
+  <header class="capçalera">
+    <p class="avis-maqueta">Proposta de disseny · no és la web oficial</p>
+    <div class="ample">
+      <button type="button" class="icb nomes-menu" data-a="obrir-menu" aria-label="Obre el menú"><svg class="ico" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+      <a class="logo" href="#/" aria-label="The Cyclery, inici"><span>The Cyclery</span><small>Specialized · Bages</small></a>
+      <nav class="nav" aria-label="Principal">
+        <div class="amb-menu"><a href="#/botiga" data-r="bicis">Bicicletes</a><div class="desplegable" id="menuBicis"></div></div>
+        <a href="#/botiga?cat=electriques" data-r="electriques">Elèctriques</a>
+        <a href="#/botiga?cat=equipament" data-r="equipament">Equipament</a>
+        <a href="#/fit" data-r="fit">Body Geometry</a>
+        <a href="#/taller" data-r="taller">Taller</a>
+        <a href="#/contacte" data-r="contacte">La botiga</a>
+      </nav>
+      <div class="eines">
+        <button type="button" class="icb" data-a="obrir-cerca" aria-label="Cerca"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></button>
+        <a class="icb" href="#/favorits" aria-label="Preferits"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20s-8-4.9-8-11a4.4 4.4 0 0 1 8-2.5A4.4 4.4 0 0 1 20 9c0 6.100-8 11-8 11Z"/></svg><b id="nFavs" hidden></b></a>
+        <button type="button" class="icb" data-a="obrir-cistella" aria-label="Cistella"><svg class="ico" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg><b id="nCistella" hidden></b></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="app" tabindex="-1"></main>
+
+  <footer class="peu">
+    <div class="ample peu-in">
+      <div>
+        <a class="logo" href="#/"><span>The Cyclery</span><small>Specialized · Bages</small></a>
+        <p>Ctra. de Berga, 139 · Pol. Ind. Sant Isidre<br>08272 Sant Fruitós de Bages<br><a href="tel:+34938777109">938 77 71 09</a></p>
+      </div>
+      <nav aria-label="Botiga"><h2>Botiga</h2><a href="#/botiga?cat=carretera">Carretera</a><a href="#/botiga?cat=gravel">Gravel</a><a href="#/botiga?cat=muntanya">Muntanya</a><a href="#/botiga?cat=electriques">Elèctriques</a><a href="#/botiga?cat=equipament">Equipament</a></nav>
+      <nav aria-label="Serveis"><h2>Serveis</h2><a href="#/taller">Taller</a><a href="#/fit">Body Geometry Fit</a><a href="#/comparar">Comparador</a><a href="#/favorits">Preferits</a></nav>
+      <nav aria-label="Contacte"><h2>Contacte</h2><a href="#/contacte">On som i horari</a><a href="https://x.com/thecyclery_es" target="_blank" rel="noopener">@thecyclery_es a X</a></nav>
+      <p class="legal">Maqueta de proposta, no operativa: preus, estoc i horaris pendents de confirmar. Specialized, S-Works i els noms dels models són marques del seu titular. Fotografies il·lustratives d’Unsplash. Pendent: avís legal, privacitat, galetes i condicions de venda.</p>
+    </div>
+  </footer>
+
+  <div id="barraComp" class="barra-comp" hidden></div>
+  <div id="avisFlotant" class="avis-flotant" role="status"></div>
+
+  <dialog id="dCistella" class="calaix" aria-labelledby="tCistella">
+    <div class="d-in">
+      <header><h2 id="tCistella">La teva cistella</h2><button type="button" class="icb" data-a="tancar" aria-label="Tanca"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+      <div id="cistellaCos" class="d-cos"></div>
+      <div id="cistellaPeu" class="d-peu"></div>
+    </div>
+  </dialog>
+
+  <dialog id="dCerca" class="cerca" aria-label="Cerca">
+    <div class="d-in">
+      <header><input id="cercaInput" type="search" placeholder="Què busques?" aria-label="Cerca productes" autocomplete="off"><button type="button" class="icb" data-a="tancar" aria-label="Tanca"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+      <div id="cercaRes" class="d-cos"></div>
+    </div>
+  </dialog>
+
+  <dialog id="dProva" class="finestra" aria-labelledby="tProva">
+    <div class="d-in">
+      <header><h2 id="tProva">Vine a veure-la</h2><button type="button" class="icb" data-a="tancar" aria-label="Tanca"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+      <div id="provaCos" class="d-cos"></div>
+    </div>
+  </dialog>
+
+  <dialog id="dMenu" class="calaix esquerra" aria-label="Menú">
+    <div class="d-in">
+      <header><span class="logo"><span>The Cyclery</span></span><button type="button" class="icb" data-a="tancar" aria-label="Tanca"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+      <nav class="d-cos menu-mobil">
+        <a href="#/" data-a="tancar">Inici</a><a href="#/botiga" data-a="tancar">Bicicletes</a><a href="#/botiga?cat=electriques" data-a="tancar">Elèctriques</a><a href="#/botiga?cat=equipament" data-a="tancar">Equipament</a><a href="#/fit" data-a="tancar">Body Geometry</a><a href="#/taller" data-a="tancar">Taller</a><a href="#/contacte" data-a="tancar">La botiga</a>
+      </nav>
+    </div>
+  </dialog>
+
+  <script src="js/dades.js"></script>
+  <script src="js/fotos-oficials.js"></script>
+  <script src="js/fotos.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
