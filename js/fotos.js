@@ -138,6 +138,28 @@
       `alt="${alt ?? descripcio}" style="object-position:${pos}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
   }
 
-  window.FOTOS = { F, PRODUCTE, GRUPS, CATEGORIA, url, img };
+  /* Vídeos de fons: Mixkit, «Stock Video Free License» (ús comercial permès).
+     Atenció: Mixkit també té clips amb llicència restringida; no n'afegiu cap sense mirar-ho. */
+  const VIDEOS = {
+    turbo: '44322', // dos ciclistes entre arbres
+    // PROVISIONAL: salt al bosc; no és una e-bike. Per posar el bo: 'video/enduro.mp4'
+    enduro: '44332',
+    corriol: '40886', // roda del darrere en un corriol
+    muntanya: '44340', // parella rodant de pressa pel bosc
+    ciutat: '41875', // parella en un parc de ciutat
+    taller: '40891', // peu, pedal i plats
+  };
+  // [inici, final, velocitat]: només el tros amb acció
+  const TALLS = { enduro: [1.9, 5, 0.65] };
+  const media = (id, fitxer) =>`https://assets.mixkit.co/videos/${id}/${id}-${fitxer}`;
+  // el fitxer del vídeo no es demana fins que es veu (ho fa app.js); mentrestant, la imatge fixa
+  // un valor numèric és un clip de Mixkit; una ruta (video/enduro.mp4) és un fitxer propi
+  const video = (clau) => {
+    const id = VIDEOS[clau], propi = id.includes('/');
+    const tall = !propi && TALLS[clau] ? `data-tall="${TALLS[clau].join(',')}"` : '';
+    return `<video class="vid" ${tall} muted loop playsinline preload="none" ${propi ? '' :`poster="${media(id, 'thumb-720-0.jpg')}"`} data-src="${propi ? id : media(id, '720.mp4')}" data-petit="${propi ? id : media(id, '360.mp4')}" aria-hidden="true" tabindex="-1"></video>`;
+  };
+
+  window.FOTOS = { F, PRODUCTE, GRUPS, CATEGORIA, VIDEOS, url, img, video };
   window.FOTOS_OFICIALS = window.FOTOS_OFICIALS || {};
 })();

@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const { BOTIGA, CATEGORIES, BICIS, EQUIP, SERVEIS, PRODUCTES } = window.DADES;
-  const { PRODUCTE: FOTO_P, GRUPS, CATEGORIA: FOTO_CAT, img } = window.FOTOS;
+  const { PRODUCTE: FOTO_P, GRUPS, CATEGORIA: FOTO_CAT, VIDEOS, img, video } = window.FOTOS;
   const OFICIALS = window.FOTOS_OFICIALS;
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -107,16 +107,46 @@
 
   /* ---------- inici ---------- */
   const DIAPOS = [
-    { k: 'sworksFlota', nom: 'S-Works', titol: 'Fetes per guanyar', text: 'La gamma més alta d’Specialized, a Sant Fruitós de Bages.', href: '#/producte/tarmac-sl8-pro', boto: 'Descobreix la competició' },
-    { k: 'port', nom: 'Carretera', titol: 'Surt a rodar des del Bages', text: 'Tarmac, Aethos, Roubaix i Allez. T’ajudem a triar la teva.', href: '#/botiga?cat=carretera', boto: 'Bicicletes de carretera' },
-    { k: 'dh', nom: 'Muntanya', titol: 'On s’acaba l’asfalt', text: 'Stumpjumper, Epic, Chisel i Rockhopper.', href: '#/botiga?cat=muntanya', boto: 'Bicicletes de muntanya' },
+    { v: 'turbo', nom: 'Turbo', titol: 'Arriba més lluny', text: 'Les elèctriques d’Specialized: muntanya, carretera, gravel i ciutat. A Sant Fruitós de Bages.', href: '#/botiga?cat=electriques', boto: 'Veure les e-bikes' },
+    { v: 'enduro', nom: 'Enduro', titol: 'Enduro amb motor', text: 'Turbo Levo: puja amb assistència i guarda les forces per a la baixada.', href: '#/botiga?q=Turbo%20Levo', boto: 'Veure la Turbo Levo' },
+    { v: 'muntanya', nom: 'Muntanya', titol: 'On s’acaba l’asfalt', text: 'Stumpjumper, Epic, Chisel i Rockhopper.', href: '#/botiga?cat=muntanya', boto: 'Bicicletes de muntanya' },
   ];
-  let diapo = 0, rellotge = null, aturat = calm;
+  let diapo = 0, rellotge = null;
+  // un sol interruptor per a tot el que es mou: carrusel i vídeos
+  let aturat = calm || Boolean(navigator.connection?.saveData);
+
+  const botoPausa = () => `<button type="button" class="pausa" data-a="pausa" aria-label="${aturat ? 'Reprèn' : 'Atura'} el moviment">${ico(aturat ? 'play' : 'pausa')}</button>`;
+
+  const visibles = new Set();
+  function actualitzaVideos() {
+    $$('video.vid').forEach((v) => {
+      const d = v.closest('.diapo');
+      if (!aturat && visibles.has(v) && (!d || d.classList.contains('activa'))) {
+        if (!v.src) { v.muted = true; v.src = window.innerWidth <= 700 ? v.dataset.petit : v.dataset.src; }
+        v.play().catch(() => { /* el navegador no deixa reproduir: queda la imatge fixa */ });
+      } else if (!v.paused) v.pause();
+    });
+  }
+  // vídeos retallats (data-tall="inici,final,velocitat"): es repeteix només aquest tros
+  const retalla = (ev) => {
+    const v = ev.target;
+    if (!v.dataset?.tall) return;
+    const [inici, final, velocitat] = v.dataset.tall.split(',').map(Number);
+    if (ev.type === 'loadedmetadata' || v.currentTime >= final || v.currentTime < inici - 0.3) v.currentTime = inici;
+    v.playbackRate = velocitat;
+  };
+  ['loadedmetadata', 'timeupdate'].forEach((t) => document.addEventListener(t, retalla, true));
+
+  const vigilant = new IntersectionObserver((entrades) => {
+    entrades.forEach((e) => (e.isIntersecting ? visibles.add(e.target) : visibles.delete(e.target)));
+    actualitzaVideos();
+  }, { threshold: 0.15 });
 
   function vaDiapo(i) {
     diapo = (i + DIAPOS.length) % DIAPOS.length;
     $$('.diapo').forEach((d, k) => { d.classList.toggle('activa', k === diapo); d.inert = k !== diapo; });
     $$('.indicadors button[data-i]').forEach((b, k) => b.setAttribute('aria-current', k === diapo));
+    actualitzaVideos();
   }
   function programa() {
     clearInterval(rellotge);
@@ -126,19 +156,55 @@
     if (!aturat) rellotge = setInterval(() => { if (!document.hidden) vaDiapo(diapo + 1); }, 7000);
   }
 
+  /* ---------- elèctriques ---------- */
+  const FAMILIES_E = [
+    ['Turbo Levo', 'Muntanya', 'L’e-MTB per pujar més i baixar millor.', 'sender'],
+    ['Turbo Creo', 'Carretera i gravel', 'Assistència discreta per aguantar la roda del grup.', 'ascens'],
+    ['Turbo Vado', 'Ciutat i trajectes', 'Equipada per anar a la feina sense arribar suat.', 'piramide'],
+    ['Turbo Como', 'Passeig', 'Accés baix, posició dreta i molta comoditat.', 'passeig'],
+  ];
+  const famíliesE = () => `<div class="families">${FAMILIES_E.map(([n, us, x, k]) => `<a href="#/botiga?q=${encodeURIComponent(n)}">
+      ${img(k, { sizes: '(max-width: 700px) 80vw, 25vw', alt: '', max: 1200 })}
+      <div><p>${us}</p><h3>${n}</h3><span>${x}</span><b>des de ${eur(Math.min(...deGamma(n).map((p) => p.preu)))} ${ico('fletxa')}</b></div></a>`).join('')}</div>`;
+
+  function vTurbo() {
+    const totes = BICIS.filter((p) => p.motor).sort((a, z) => z.preu - a.preu);
+    return `<section class="turbo">
+      <div class="franja">
+        ${video('corriol')}
+        <div class="ample"><div class="franja-text">
+          <h2 class="gegant">Turbo</h2>
+          <p>Les e-bikes d’Specialized, el nostre terreny. Puges més, vas més lluny i tornes amb ganes de repetir.</p>
+          <div class="accions"><a class="boto blanc" href="#/botiga?cat=electriques">Totes les elèctriques</a><a class="boto fantasma" href="#/contacte">Vine a veure-les</a></div>
+        </div></div>
+        ${botoPausa()}
+      </div>
+      <div class="ample turbo-cos">
+        <div class="cap"><h2>Quina Turbo és la teva?</h2></div>
+        ${famíliesE()}
+        <div class="turbo-serveis">
+          ${[['T’ajudem a triar', 'On rodaràs, quants quilòmetres i quin desnivell: amb això et recomanem la teva.', '#/contacte'], ['Diagnosi al taller', 'Revisió mecànica i del sistema Turbo, amb programari al dia.', '#/taller'], ['Ajustada a tu', 'Amb Body Geometry Fit, també les elèctriques es mesuren.', '#/fit']]
+    .map(([t, x, h]) => `<a href="${h}"><h3>${t}</h3><p>${x}</p>${ico('fletxa')}</a>`).join('')}
+        </div>
+      </div>
+    </section>
+    ${carril('Elèctriques a la botiga', totes, mes('Veure-les totes', '#/botiga?cat=electriques'))}`;
+  }
+
   const GAMMA = [
+    ['Turbo Levo', 'E-bike de muntanya', 'sender'], ['Turbo Creo', 'E-bike de carretera i gravel', 'ascens'], ['Turbo Vado', 'E-bike de ciutat', 'piramide'], ['Turbo Como', 'E-bike de passeig', 'passeig'],
     ['Tarmac', 'La de competició', 'vermella'], ['Aethos', 'La lleugera', 'sworksFlota'], ['Roubaix', 'La de gran fons', 'capvespre'], ['Allez', 'La primera de carretera', 'allezVermella'],
     ['Diverge', 'El gravel d’aventura', 'bikepacking'], ['Crux', 'El gravel de cursa', 'cruxCamp'], ['Epic', 'El XC', 'salt'], ['Stumpjumper', 'El trail', 'arbre'],
-    ['Rockhopper', 'Per començar a la muntanya', 'rigida'], ['Turbo', 'Les elèctriques', 'sender'], ['Sirrus', 'Les urbanes', 'trajecte'],
+    ['Rockhopper', 'Per començar a la muntanya', 'rigida'], ['Sirrus', 'Les urbanes', 'trajecte'],
   ];
   const deGamma = (n) => BICIS.filter((p) => p.nom.includes(n));
 
   function vInici() {
-    const seleccio = ['tarmac-sl8-pro', 's-works-aethos-2', 'stumpjumper-15-comp', 'crux-expert', 'turbo-levo-4-comp', 'allez', 's-works-stumpjumper-15', 'turbo-vado-5'].map(perId);
+    const seleccio = ['tarmac-sl8-pro', 's-works-aethos-2', 'stumpjumper-15-comp', 'crux-expert', 'allez', 's-works-stumpjumper-15', 'diverge-4-sport-carbon'].map(perId);
     return `
     <section class="heroi" aria-roledescription="carrusel" aria-label="Destacats">
       ${DIAPOS.map((d, i) => `<div class="diapo ${i === diapo ? 'activa' : ''}" ${i === diapo ? '' : 'inert'}>
-        ${img(d.k, { eager: true, alt: '' })}
+        ${d.v ? video(d.v) : img(d.k, { eager: true, alt: '' })}
         <div class="diapo-text ample">
           <${i === 0 ? 'h1' : 'h2'} class="gegant">${d.titol}</${i === 0 ? 'h1' : 'h2'}>
           <p>${d.text}</p>
@@ -147,9 +213,11 @@
       </div>`).join('')}
       <div class="indicadors ample">
         ${DIAPOS.map((d, i) => `<button type="button" data-a="diapo" data-i="${i}" aria-current="${i === diapo}"><span></span>${d.nom}</button>`).join('')}
-        <button type="button" class="pausa" data-a="pausa" aria-label="${aturat ? 'Reprèn' : 'Atura'} el carrusel">${ico(aturat ? 'play' : 'pausa')}</button>
+        ${botoPausa()}
       </div>
     </section>
+
+    ${vTurbo()}
 
     <section class="bloc ample manifest">
       <p class="frase">Botiga especialitzada Specialized al cor del Bages. Fa més de vint anys que posem la gent a sobre de la bici que li toca.</p>
@@ -160,7 +228,7 @@
     </section>
 
     <section class="mosaic" aria-label="Categories">
-      ${[['carretera', 'port', 'gran'], ['muntanya', 'dh2', 'gran'], ['gravel', 'bikepacking', ''], ['electriques', 'sender', ''], ['urbanes', 'piramide', ''], ['infantils', 'petit', 'ample-2']].map(([id, k, cls]) => {
+      ${[['electriques', 'sender', 'gran'], ['carretera', 'port', 'gran'], ['muntanya', 'dh2', ''], ['gravel', 'bikepacking', ''], ['urbanes', 'piramide', ''], ['infantils', 'petit', 'ample-2']].map(([id, k, cls]) => {
     const c = CATEGORIES.find((x) => x.id === id);
     return `<a class="rajola ${cls}" href="#/botiga?cat=${id}">${img(k, { sizes: cls ? '50vw' : '33vw', alt: '' })}<div><h2>${c.nom}</h2><p>${c.text}</p><span class="seguir">Comprar ${ico('fletxa')}</span></div></a>`;
   }).join('')}
@@ -199,12 +267,13 @@
     </section>
 
     <section class="franja taller dreta">
-      ${img('eines', { alt: '' })}
+      ${video('taller')}
       <div class="ample"><div class="franja-text">
         <h2 class="gegant">El nostre taller</h2>
         <p>Des d’un ajust de canvi fins a la diagnosi de la teva Turbo. Tria servei, dia i hora des d’aquí.</p>
         <a class="boto blanc" href="#/taller">Demana hora</a>
       </div></div>
+      ${botoPausa()}
     </section>
 
     <section class="bloc ample">
@@ -279,7 +348,7 @@
   }
 
   /* ---------- catàleg ---------- */
-  const capçalera = (k, titol, text, cls = '') => `<section class="portada ${cls}">${img(k, { eager: true, alt: '' })}<div class="ample"><h1 class="gegant">${titol}</h1><p>${text}</p></div></section>`;
+  const capçalera = (k, titol, text, cls = '') => `<section class="portada ${cls}">${VIDEOS[k] ? video(k) : img(k, { eager: true, alt: '' })}<div class="ample"><h1 class="gegant">${titol}</h1><p>${text}</p></div>${VIDEOS[k] ? botoPausa() : ''}</section>`;
 
   function filtrar(q) {
     const cat = q.get('cat') || 'bicis';
@@ -313,15 +382,17 @@
     if (cat === 'equipament') return vEquipament(q);
     const info = CATEGORIES.find((c) => c.id === cat);
     const familia = q.get('q');
-    const titol = familia || (info ? info.nom : 'Bicicletes');
-    const text = familia ? `Els models ${esc(familia)} del catàleg.` : info ? info.text : 'Tota la col·lecció, de la primera bici a la de competició.';
+    const turbo = !familia && cat === 'electriques';
+    const titol = familia || (turbo ? 'Turbo' : info ? info.nom : 'Bicicletes');
+    const text = familia ? `Els models ${esc(familia)} del catàleg.` : turbo ? 'Les e-bikes d’Specialized: muntanya, carretera, gravel i ciutat.' : info ? info.text : 'Tota la col·lecció, de la primera bici a la de competició.';
     const l = filtrar(q);
     const tri = (clau, etiqueta, opcions) => `<label><span>${etiqueta}</span><select data-a="filtre" data-k="${clau}">${opcions.map(([v, t]) => `<option value="${v}" ${(q.get(clau) || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
     const talles = ['49', '52', '54', '56', '58', '61', 'XS', 'S', 'M', 'L', 'XL', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6'];
     const actius = ['max', 'motor', 'quadre', 'talla', 'q'].filter((k) => q.get(k)).length;
     const fotoCap = familia ? (GAMMA.find(([n]) => n === familia)?.[2] || FOTO_CAT.bicis) : FOTO_CAT[cat] || FOTO_CAT.bicis;
-    return `${capçalera(fotoCap, esc(titol), text)}
+    return `${capçalera(turbo ? 'turbo' : fotoCap, esc(titol), text, turbo ? 'alta' : '')}
       ${catNav(familia ? '' : cat)}
+      ${turbo ? `<div class="ample turbo-cos">${famíliesE()}</div>` : ''}
       <div class="ample cataleg">
         <div class="filtres">
           ${tri('max', 'Preu', [['', 'Qualsevol'], ...[1000, 3000, 5000, 8000].map((v) => [String(v), `Fins a ${eur(v)}`])])}
@@ -466,7 +537,7 @@
   }
 
   function vTaller() {
-    return `${capçalera('eines', 'El taller', 'Mecànica de carretera, muntanya i elèctriques. Tria el servei, el dia i l’hora.', 'alta')}
+    return `${capçalera('taller', 'El taller', 'Mecànica de carretera, muntanya i elèctriques. Tria el servei, el dia i l’hora.', 'alta')}
     <div class="ample bloc reserva">
       <div>
         <h2>Serveis</h2>
@@ -619,6 +690,9 @@
     rutaAnterior = nova;
     document.activeElement?.closest('.capçalera') && document.activeElement.blur();
     caixaCap();
+    vigilant.disconnect();
+    visibles.clear();
+    $$('video.vid', app).forEach((v) => vigilant.observe(v));
     programa();
     pintaBarraComp();
     pintaComptadors();
@@ -627,7 +701,11 @@
   /* ---------- esdeveniments ---------- */
   const ACCIONS = {
     diapo(el) { vaDiapo(+el.dataset.i); programa(); },
-    pausa(el) { aturat = !aturat; el.innerHTML = ico(aturat ? 'play' : 'pausa'); el.setAttribute('aria-label', `${aturat ? 'Reprèn' : 'Atura'} el carrusel`); programa(); },
+    pausa() {
+      aturat = !aturat;
+      $$('[data-a="pausa"]').forEach((b) => { b.innerHTML = ico(aturat ? 'play' : 'pausa'); b.setAttribute('aria-label', `${aturat ? 'Reprèn' : 'Atura'} el moviment`); });
+      programa(); actualitzaVideos();
+    },
     carril(el) { const p = $('.carril-pista', el.closest('.carril')); p.scrollBy({ left: +el.dataset.d * p.clientWidth * 0.8, behavior: calm ? 'auto' : 'smooth' }); },
     color(el) {
       const p = perId(el.dataset.id); const i = +el.dataset.i; tria[p.id] = i;
