@@ -2,7 +2,7 @@
    Sense dependències. L'estat (cistella, preferits, comparador) viu al navegador. */
 (function () {
   'use strict';
-  const { BOTIGA, CATEGORIES, BICIS, EQUIP, SERVEIS, PRODUCTES } = window.DADES;
+  const { BOTIGA, BOTIGUES, CATEGORIES, BICIS, EQUIP, SERVEIS, PRODUCTES } = window.DADES;
   const { PRODUCTE: FOTO_P, GRUPS, CATEGORIA: FOTO_CAT, VIDEOS, img, video } = window.FOTOS;
   const OFICIALS = window.FOTOS_OFICIALS;
   const $ = (s, el = document) => el.querySelector(s);
@@ -41,14 +41,15 @@
   /* ---------- horari ---------- */
   const DIES = ['Diumenge', 'Dilluns', 'Dimarts', 'Dimecres', 'Dijous', 'Divendres', 'Dissabte'];
   const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-  const franges = (d) => BOTIGA.horari[d].map(([a, z]) => `${hhmm(a)}–${hhmm(z)}`).join(' · ') || 'Tancat';
-  function estatBotiga(ara = new Date()) {
+  const botigaPer = (id) => BOTIGUES.find((b) => b.id === id) || BOTIGUES[0];
+  const tel = (n) => `+34${n.replace(/\s/g, '')}`;
+  function estatBotiga(botiga, ara = new Date()) {
     const d = ara.getDay(), m = ara.getHours() * 60 + ara.getMinutes();
-    const oberta = BOTIGA.horari[d].find(([a, z]) => m >= a && m < z);
+    const oberta = botiga.horari[d].find(([a, z]) => m >= a && m < z);
     if (oberta) return { obert: true, text: `Obert ara, fins a les ${hhmm(oberta[1])}` };
     for (let i = 0; i < 8; i++) {
       const dia = (d + i) % 7;
-      const seg = BOTIGA.horari[dia].find(([a]) => i > 0 || a > m);
+      const seg = botiga.horari[dia].find(([a]) => i > 0 || a > m);
       if (seg) {
         const quan = i === 0 ? 'avui' : i === 1 ? 'demà' : DIES[dia].toLowerCase();
         return { obert: false, text: `Tancat. Obrim ${quan} a les ${hhmm(seg[0])}` };
@@ -56,7 +57,18 @@
     }
     return { obert: false, text: 'Tancat' };
   }
-  const pillEstat = () => { const e = estatBotiga(); return `<span class="estat ${e.obert ? 'obert' : ''}">${e.text}</span>`; };
+  const pillEstat = (botiga) => { const e = estatBotiga(botiga); return `<span class="estat ${e.obert ? 'obert' : ''}">${e.text}</span>`; };
+  // «Dl–Dv 12:00–20:00»: agrupa els dies seguits que fan el mateix horari
+  function horariCurt(botiga) {
+    const curts = ['Dg', 'Dl', 'Dt', 'Dc', 'Dj', 'Dv', 'Ds'];
+    const grups = [];
+    [1, 2, 3, 4, 5, 6, 0].forEach((d) => {
+      const h = botiga.horari[d].map(([a, z]) => `${hhmm(a)}–${hhmm(z)}`).join(' · ') || 'Tancat';
+      const ultim = grups[grups.length - 1];
+      if (ultim && ultim.h === h) ultim.fins = d; else grups.push({ des: d, fins: d, h });
+    });
+    return grups.map((g) => `<li><span>${curts[g.des]}${g.fins !== g.des ? `–${curts[g.fins]}` : ''}</span><b>${g.h}</b></li>`).join('');
+  }
 
   /* ---------- fotos de producte ---------- */
   function fotosDe(p) {
@@ -107,7 +119,7 @@
 
   /* ---------- inici ---------- */
   const DIAPOS = [
-    { v: 'turbo', nom: 'Turbo', titol: 'Arriba més lluny', text: 'Les elèctriques d’Specialized: muntanya, carretera, gravel i ciutat. A Sant Fruitós de Bages.', href: '#/botiga?cat=electriques', boto: 'Veure les e-bikes' },
+    { v: 'turbo', nom: 'Turbo', titol: 'Arriba més lluny', text: 'Les elèctriques d’Specialized: muntanya, carretera, gravel i ciutat. A Sant Fruitós i a Vic.', href: '#/botiga?cat=electriques', boto: 'Veure les e-bikes' },
     { v: 'enduro', nom: 'Enduro', titol: 'Enduro amb motor', text: 'Turbo Levo: puja amb assistència i guarda les forces per a la baixada.', href: '#/botiga?q=Turbo%20Levo', boto: 'Veure la Turbo Levo' },
     { v: 'muntanya', nom: 'Muntanya', titol: 'On s’acaba l’asfalt', text: 'Stumpjumper, Epic, Chisel i Rockhopper.', href: '#/botiga?cat=muntanya', boto: 'Bicicletes de muntanya' },
   ];
@@ -220,7 +232,7 @@
     ${vTurbo()}
 
     <section class="bloc ample manifest">
-      <p class="frase">Botiga especialitzada Specialized al cor del Bages. Fa més de vint anys que posem la gent a sobre de la bici que li toca.</p>
+      <p class="frase">Botiga especialitzada Specialized, amb casa a Sant Fruitós, Vic i Tona. Fa més de vint anys que posem la gent a sobre de la bici que li toca.</p>
       <div class="pilars">
         ${[['Talla i assessorament', 'T’escoltem, et mesurem i et recomanem. Sense pressa.', '#/contacte'], ['Body Geometry Fit', 'La posició ajustada al teu cos, amb estudi biomecànic.', '#/fit'], ['Taller propi', 'Muntatge, manteniment i diagnosi de les Turbo.', '#/taller'], ['Recollida a la botiga', 'Compra en línia i te l’emportes muntada i a punt.', '#/botiga']]
     .map(([t, x, h]) => `<a href="${h}"><h3>${t}</h3><p>${x}</p>${ico('fletxa')}</a>`).join('')}
@@ -325,25 +337,27 @@
     </div>`;
   }
 
+  const fotoBotiga = ([nom, alt], extra = '') => `<img src="img/botigues/${nom}.jpg" alt="${esc(alt)}" loading="lazy" ${extra}>`;
   function vVisita() {
-    const [lat, lon] = BOTIGA.coord;
-    const bbox = [lon - 0.012, lat - 0.006, lon + 0.012, lat + 0.006].join(',');
-    const avui = new Date().getDay();
     return `<section class="visita" id="visita">
-      <div class="visita-text">
-        <h2 class="gegant">Vine a la botiga</h2>
-        <p class="adreça">${BOTIGA.adreca}<br>${BOTIGA.poligon}<br>${BOTIGA.poble}</p>
-        <p>${pillEstat()}</p>
-        <table class="horari"><caption class="nomes-lector">Horari</caption><tbody>
-          ${[1, 2, 3, 4, 5, 6, 0].map((d) => `<tr class="${d === avui ? 'avui' : ''}"><th scope="row">${DIES[d]}</th><td>${franges(d)}</td></tr>`).join('')}
-        </tbody></table>
-        <p class="nota">Horari pendent de confirmació.</p>
-        <div class="accions">
-          <a class="boto blanc" href="tel:${BOTIGA.telefonEnllaç}">${ico('tel')} ${BOTIGA.telefon}</a>
-          <a class="boto fantasma" href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}" target="_blank" rel="noopener">Com arribar-hi</a>
-        </div>
+      <div class="ample">
+        <header class="visita-cap"><h2 class="gegant">Les nostres botigues</h2><p>Vine a veure les bicis, emprova’t l’equipament i parla amb el taller. Som a Sant Fruitós, a Vic i a Tona.</p></header>
+        <div class="botigues">${BOTIGUES.map((b) => `<article class="botiga" id="botiga-${b.id}">
+          <div class="botiga-foto">${fotoBotiga(b.fotos[0], 'class="principal"')}</div>
+          <div class="botiga-minis">${b.fotos.map((f, i) => `<button type="button" data-a="foto-botiga" data-b="${b.id}" data-i="${i}" aria-pressed="${i === 0}" aria-label="Foto ${i + 1}: ${esc(f[1])}">${fotoBotiga(f)}</button>`).join('')}</div>
+          <h3>${b.nom}</h3>
+          <p class="botiga-que">${b.que}</p>
+          <p class="adreça">${b.adreca.join('<br>')}</p>
+          <p>${pillEstat(b)}</p>
+          <ul class="horari">${horariCurt(b)}</ul>
+          <ul class="telefons">${b.telefons.map(([n, t]) => `<li><span>${n}</span><a href="tel:${tel(t)}">${t}</a></li>`).join('')}</ul>
+          <div class="accions">
+            <a class="boto blanc petit" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${b.id === 'tona' ? 'Tonabikes' : 'The Cyclery'}, ${b.adreca.join(', ')}`)}" target="_blank" rel="noopener">Com arribar-hi</a>
+            <a class="boto fantasma petit" href="${b.xarxa[1]}" target="_blank" rel="noopener">${b.id === 'tona' ? 'Web' : 'Instagram'}</a>
+          </div>
+        </article>`).join('')}</div>
+        <p class="nota">Horaris segons l’Instagram i la web de cada botiga. Confirmeu-los abans de venir en dies especials.</p>
       </div>
-      <div class="mapa"><a class="mapa-alt" href="https://www.google.com/maps/search/?api=1&query=${lat},${lon}" target="_blank" rel="noopener">${ico('pin')} Obre el mapa</a><iframe title="Mapa: on som" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lon}"></iframe></div>
     </section>`;
   }
 
@@ -474,7 +488,7 @@
           ${bici ? `<label class="t-comp"><input type="checkbox" data-a="comparar" data-id="${p.id}" ${comparar.includes(p.id) ? 'checked' : ''}> Afegeix al comparador</label>` : ''}
 
           <ul class="avantatges">
-            <li>${ico('check')} Recollida a la botiga de Sant Fruitós, sense cost</li>
+            <li>${ico('check')} Recollida a Sant Fruitós o Vic, sense cost</li>
             <li>${ico('check')} ${bici ? 'T’assessorem amb la talla i la posició' : 'T’ajudem a triar talla i model'}</li>
             <li>${ico('check')} Taller propi per al manteniment</li>
           </ul>
@@ -510,22 +524,27 @@
 
   /* ---------- cites ---------- */
   const isoLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const dema = () => { const d = new Date(); d.setDate(d.getDate() + 1); if (d.getDay() === 0) d.setDate(d.getDate() + 1); return isoLocal(d); };
-  function hores(iso) {
+  // el primer dia, a partir de demà, en què la botiga obre
+  const proper = (botiga) => { const d = new Date(); do d.setDate(d.getDate() + 1); while (!botiga.horari[d.getDay()].length); return isoLocal(d); };
+  function hores(iso, botiga) {
     const [a, m, d] = iso.split('-').map(Number);
     const dia = new Date(a, m - 1, d).getDay();
     const r = [];
-    BOTIGA.horari[dia].forEach(([i, z]) => { for (let t = i; t <= z - 30; t += 30) r.push(hhmm(t)); });
+    botiga.horari[dia].forEach(([i, z]) => { for (let t = i; t <= z - 30; t += 30) r.push(hhmm(t)); });
     return r;
   }
-  const opcionsHora = (iso) => { const h = hores(iso); return h.length ? h.map((x) => `<option>${x}</option>`).join('') : '<option value="">Tancat aquest dia</option>'; };
+  const opcionsHora = (iso, botiga) => { const h = hores(iso, botiga); return h.length ? h.map((x) => `<option>${x}</option>`).join('') : '<option value="">Tancat aquest dia</option>'; };
+  const triaBotiga = (llista) => `<label>Botiga<select name="botiga" data-a="botiga-cita">${llista.map((b) => `<option value="${b.id}">${b.nom}</option>`).join('')}</select></label>`;
 
   function formCita(serveiId, nomes) {
-    const d = dema();
+    // el Fit es fa a les botigues Specialized; el taller, a totes tres
+    const llista = nomes ? BOTIGUES.filter((b) => b.recollida) : BOTIGUES;
+    const d = proper(llista[0]);
     return `<form class="form cita" data-form="cita" novalidate>
+      ${triaBotiga(llista)}
       ${nomes ? `<input type="hidden" name="servei" value="${serveiId}">` : `<label>Servei<select name="servei">${SERVEIS.map((s) => `<option value="${s.id}" ${s.id === serveiId ? 'selected' : ''}>${s.nom} · des de ${eur(s.preu)}</option>`).join('')}</select></label>`}
       <div class="dos"><label>Dia<input type="date" name="dia" min="${isoLocal(new Date())}" value="${d}" required data-a="dia"></label>
-      <label>Hora<select name="hora" required>${opcionsHora(d)}</select></label></div>
+      <label>Hora<select name="hora" required>${opcionsHora(d, llista[0])}</select></label></div>
       <div class="dos"><label>Nom<input name="nom" autocomplete="name" required></label>
       <label>Telèfon<input name="telefon" type="tel" autocomplete="tel" required pattern="[0-9 +]{9,}"></label></div>
       <label>La teva bici<input name="bici" placeholder="Model i any, si el saps"></label>
@@ -584,7 +603,8 @@
           <label>Telèfon<input name="telefon" type="tel" autocomplete="tel" required pattern="[0-9 +]{9,}"></label></div>
         </fieldset>
         <fieldset><legend>Lliurament</legend>
-          <label class="tria"><input type="radio" name="lliurament" value="botiga" checked data-a="lliurament"><span><strong>Recollida a la botiga</strong><small>${BOTIGA.adreca}, Sant Fruitós · sense cost</small></span></label>
+          <label class="tria"><input type="radio" name="lliurament" value="botiga" checked data-a="lliurament"><span><strong>Recollida a la botiga</strong><small>Sant Fruitós o Vic · sense cost</small></span></label>
+          <div id="botigaRec"><label>A quina botiga?<select name="recollida">${BOTIGUES.filter((b) => b.recollida).map((b) => `<option value="${b.id}">${b.nom} · ${b.adreca[0]}</option>`).join('')}</select></label></div>
           <label class="tria"><input type="radio" name="lliurament" value="casa" data-a="lliurament"><span><strong>Enviament a casa</strong><small>El cost es confirma segons la destinació</small></span></label>
           <div id="adreçaEnv" hidden><label>Adreça<input name="adreca" autocomplete="street-address"></label>
           <div class="dos"><label>Codi postal<input name="cp" autocomplete="postal-code" inputmode="numeric"></label><label>Població<input name="poblacio" autocomplete="address-level2"></label></div></div>
@@ -607,7 +627,7 @@
     return `<div class="ample pagina confirmat">
       <span class="rodona">${ico('check')}</span>
       <h1>Gràcies, ${esc(c.nom)}</h1>
-      <p>Comanda <b>${c.num}</b> · ${c.lliurament === 'botiga' ? 'recollida a la botiga' : 'enviament a casa'} · ${esc(c.pagament)}</p>
+      <p>Comanda <b>${c.num}</b> · ${c.lliurament === 'botiga' ? `recollida a ${botigaPer(c.recollida).nom}` : 'enviament a casa'} · ${esc(c.pagament)}</p>
       <ul class="linies">${c.linies.map(liniaResum).join('')}</ul>
       <p class="total"><span>Total</span><strong>${eur(c.total)}</strong></p>
       <p class="avis">Això és una maqueta: la comanda no s’ha enviat ni s’ha cobrat res.</p>
@@ -684,7 +704,7 @@
       const actiu = (r === 'bicis' && parts[0] === 'botiga' && !['equipament', 'electriques'].includes(cat)) || (r === cat && parts[0] === 'botiga') || r === parts[0];
       if (actiu) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    const noms = { botiga: q.get('cat') === 'equipament' ? 'Equipament' : 'Bicicletes', producte: perId(parts[1])?.nom, comparar: 'Comparador', favorits: 'Preferits', taller: 'Taller', fit: 'Body Geometry Fit', contacte: 'La botiga', finalitzar: 'Comanda', comanda: 'Comanda confirmada' };
+    const noms = { botiga: q.get('cat') === 'equipament' ? 'Equipament' : 'Bicicletes', producte: perId(parts[1])?.nom, comparar: 'Comparador', favorits: 'Preferits', taller: 'Taller', fit: 'Body Geometry Fit', contacte: 'Botigues', finalitzar: 'Comanda', comanda: 'Comanda confirmada' };
     document.title = parts.length ? `${noms[parts[0]] || 'Pàgina no trobada'} · The Cyclery` : 'The Cyclery · Botiga especialitzada Specialized al Bages';
     if (!mateixa) { window.scrollTo({ top: 0, behavior: 'instant' }); if (rutaAnterior !== null) app.focus({ preventScroll: true }); }
     rutaAnterior = nova;
@@ -749,11 +769,18 @@
       const p = perId(el.dataset.id);
       $('#provaCos').innerHTML = `<p class="nota">${esc(p.nom)} · ${p.colors[tria[p.id] || 0].nom}${fitxa.talla ? ` · talla ${fitxa.talla}` : ''}</p>
         <form class="form" data-form="prova" novalidate>
+          ${triaBotiga(BOTIGUES.filter((b) => b.recollida))}
           <div class="dos"><label>Nom<input name="nom" autocomplete="name" required></label><label>Telèfon<input name="telefon" type="tel" autocomplete="tel" required pattern="[0-9 +]{9,}"></label></div>
-          <div class="dos"><label>Dia<input type="date" name="dia" min="${isoLocal(new Date())}" value="${dema()}" required data-a="dia"></label><label>Hora<select name="hora" required>${opcionsHora(dema())}</select></label></div>
+          <div class="dos"><label>Dia<input type="date" name="dia" min="${isoLocal(new Date())}" value="${proper(BOTIGUES[0])}" required data-a="dia"></label><label>Hora<select name="hora" required>${opcionsHora(proper(BOTIGUES[0]), BOTIGUES[0])}</select></label></div>
           <p class="error" role="alert"></p><button class="boto gran ple" type="submit">Demana la visita</button>
           <p class="nota">Maqueta: la sol·licitud encara no s’envia a la botiga.</p></form>`;
       $('#dProva').showModal();
+    },
+    'foto-botiga'(el) {
+      const b = botigaPer(el.dataset.b), i = +el.dataset.i;
+      const caixa = el.closest('.botiga');
+      $('.botiga-foto', caixa).innerHTML = fotoBotiga(b.fotos[i], 'class="principal"');
+      $$('.botiga-minis button', caixa).forEach((x, k) => x.setAttribute('aria-pressed', k === i));
     },
     'obrir-cistella'() { pintaCistella(); $('#dCistella').showModal(); },
     'obrir-cerca'() { $('#cercaInput').value = ''; resultatsCerca(''); $('#dCerca').showModal(); $('#cercaInput').focus(); },
@@ -784,9 +811,11 @@
       const k = el.dataset.k;
       location.hash = url(new URLSearchParams(location.hash.split('?')[1] || ''), { [k]: el.value });
       requestAnimationFrame(() => setTimeout(() => $(`select[data-k="${k}"]`)?.focus({ preventScroll: true }), 0));
-    } else if (a === 'dia') {
-      el.form.hora.innerHTML = opcionsHora(el.value || dema());
+    } else if (a === 'dia' || a === 'botiga-cita') {
+      const botiga = botigaPer(el.form.botiga.value);
+      el.form.hora.innerHTML = opcionsHora(el.form.dia.value || proper(botiga), botiga);
     } else if (a === 'lliurament') {
+      $('#botigaRec').hidden = el.value === 'casa';
       $('#adreçaEnv').hidden = el.value !== 'casa';
       $$('#adreçaEnv input').forEach((i) => { i.required = el.value === 'casa'; });
     }
@@ -831,15 +860,17 @@
     }
     const d = Object.fromEntries(new FormData(form));
     if (form.dataset.form === 'comanda') {
-      ultimaComanda = { num: `TC-${Date.now().toString().slice(-6)}`, nom: d.nom.trim().split(' ')[0], lliurament: d.lliurament, pagament: d.pagament, linies: cistella.map((i) => ({ ...i })), total: total() };
+      ultimaComanda = { num: `TC-${Date.now().toString().slice(-6)}`, nom: d.nom.trim().split(' ')[0], recollida: d.recollida, lliurament: d.lliurament, pagament: d.pagament, linies: cistella.map((i) => ({ ...i })), total: total() };
       cistella = []; canviCistella(); location.hash = '#/comanda';
       return;
     }
     const [any, mesos, dia] = d.dia.split('-');
     const servei = SERVEIS.find((s) => s.id === d.servei);
+    const botiga = botigaPer(d.botiga);
+    const numero = botiga.telefons[0][1];
     form.parentElement.innerHTML = `<div class="fet" role="status"><span class="rodona">${ico('check')}</span>
-      <h3>Cita preparada</h3><p><b>${servei ? servei.nom : 'Visita a la botiga'}</b><br>${dia}/${mesos}/${any} a les ${esc(d.hora)}</p>
-      <p class="avis">Maqueta: encara no s’envia. Per confirmar-la, truca al <a href="tel:${BOTIGA.telefonEnllaç}">${BOTIGA.telefon}</a>.</p></div>`;
+      <h3>Cita preparada</h3><p><b>${servei ? servei.nom : 'Visita a la botiga'}</b><br>${botiga.nom} · ${dia}/${mesos}/${any} a les ${esc(d.hora)}</p>
+      <p class="avis">Maqueta: encara no s’envia. Per confirmar-la, truca al <a href="tel:${tel(numero)}">${numero}</a>.</p></div>`;
   });
 
   // si una foto no carrega, queda un fons net en lloc d'una icona trencada

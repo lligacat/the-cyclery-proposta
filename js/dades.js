@@ -3,7 +3,7 @@
 
    · ref: 'web'   → preu vist en llistats públics (nov. 2026), per confirmar.
    · ref: 'est'   → preu ESTIMAT per a la maqueta, cal substituir-lo.
-   · Horaris: d'un directori de tercers, per confirmar.
+   · Botigues i horaris: BOTIGUES, més avall (confirmar caps de setmana).
    · Serveis de taller: preus d'exemple.
    · foto: 'img/producte.jpg' → substitueix el dibuix per una foto real.
    ===================================================================== */
@@ -20,12 +20,40 @@
     telefonEnllaç: '+34938777109',
     x: 'https://x.com/thecyclery_es',
     coord: [41.75134, 1.863078],
-    // 0 = diumenge. Cada franja en minuts des de mitjanit.
-    horari: {
-      1: [[600, 810], [990, 1230]], 2: [[600, 810], [990, 1230]], 3: [[600, 810], [990, 1230]],
-      4: [[600, 810], [990, 1230]], 5: [[600, 810], [990, 1230]], 6: [[600, 810]], 0: [],
-    },
   };
+
+  // 0 = diumenge. Cada franja en minuts des de mitjanit.
+  const feiners = (obre, tanca) => ({ 0: [], 1: [[obre, tanca]], 2: [[obre, tanca]], 3: [[obre, tanca]], 4: [[obre, tanca]], 5: [[obre, tanca]], 6: [] });
+
+  // Dades vistes el 30/11/2026: Instagram de Sant Fruitós i Vic; web de TBK Market (Tona).
+  // `recollida`: botigues on es pot recollir una comanda de la web.
+  const BOTIGUES = [
+    {
+      id: 'santfruitos', nom: 'Sant Fruitós', que: 'Botiga i taller Specialized', recollida: true,
+      adreca: ['Ctra. de Berga, 139', 'Pol. Ind. Sant Isidre', '08272 Sant Fruitós de Bages'],
+      telefons: [['Botiga i taller', '938 77 71 09']],
+      horari: feiners(720, 1200),
+      xarxa: ['@thecyclery_specialized', 'https://www.instagram.com/thecyclery_specialized/'],
+      fotos: [['santfruitos-1', 'Interior de la botiga de Sant Fruitós amb una Specialized exposada'], ['santfruitos-3', 'Bicicleta Specialized vermella a la botiga de Sant Fruitós'], ['santfruitos-2', 'S-Works davant del mural de la botiga de Sant Fruitós']],
+    },
+    {
+      id: 'vic', nom: 'Vic', que: 'Botiga i taller', recollida: true,
+      adreca: ['C/ Valls, 3', 'Vic (Osona)'],
+      telefons: [['Botiga', '934 47 53 01'], ['Taller', '674 32 51 87']],
+      horari: feiners(720, 1200),
+      xarxa: ['@thecycleryvic', 'https://www.instagram.com/thecycleryvic/'],
+      fotos: [['vic-facana', 'Rètol il·luminat de The Cyclery Vic'], ['vic-interior', 'Bicicleta al taller de The Cyclery Vic']],
+    },
+    {
+      id: 'tona', nom: 'Tona', que: 'Tonabikes · TBK Market, bicis d’ocasió i taller', recollida: false,
+      adreca: ['C/ Osona, 20', '08551 Tona'],
+      telefons: [['Botiga', '938 12 45 30']],
+      horari: feiners(600, 1200),
+      xarxa: ['tbkmarket.com', 'https://www.tbkmarket.com/'],
+      fotos: [['tona-facana', 'Façana de la botiga Tonabikes de Tona'], ['tona-interior-2', 'Interior de la botiga de Tona amb bicicletes exposades'], ['tona-interior-1', 'Zona de roba i accessoris de la botiga de Tona']],
+    },
+  ];
+  BOTIGA.horari = BOTIGUES[0].horari;
 
   const CATEGORIES = [
     { id: 'carretera', nom: 'Carretera', text: 'Competició, gran fons i les primeres sortides.', tipus: 'aero', colors: ['#c8231b', '#6e0f12'] },
@@ -199,5 +227,5 @@
     { id: 'fit', nom: 'Body Geometry Fit', preu: 180, durada: '2–3 h', text: 'Estudi biomecànic: mobilitat, selló, cales, alçada i abast.', fit: true },
   ];
 
-  window.DADES = { BOTIGA, CATEGORIES, BICIS, EQUIP, SERVEIS, PRODUCTES: [...BICIS, ...EQUIP] };
+  window.DADES = { BOTIGA, BOTIGUES, CATEGORIES, BICIS, EQUIP, SERVEIS, PRODUCTES: [...BICIS, ...EQUIP] };
 })();

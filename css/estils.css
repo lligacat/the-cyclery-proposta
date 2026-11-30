@@ -308,24 +308,36 @@ video.vid { display: block; position: absolute; inset: 0; width: 100%; height: 1
 @media (max-width: 900px) { .trobador { grid-template-columns: minmax(0, 1fr); } .trobats { min-height: 200px; } }
 @media (max-width: 520px) { .trobat { grid-template-columns: 90px minmax(0, 1fr); column-gap: 14px; } .trobat img { width: 90px; height: 66px; grid-row: span 2; } .trobat b { grid-column: 2; } }
 
-/* ---------- visita ---------- */
-.visita { display: grid; grid-template-columns: 5fr 7fr; background: var(--black); color: #fff; }
-.visita-text { padding: var(--bloc) var(--pad); }
-.visita .gegant { font-size: clamp(3rem, 5.6vw, 5.6rem); margin-bottom: 32px; }
-.adreça { font-size: 1.2rem; font-weight: 300; }
+/* ---------- les botigues ---------- */
+.visita { background: var(--black); color: #fff; padding-block: var(--bloc); }
+.visita .gegant { font-size: clamp(3rem, 6vw, 6rem); margin-bottom: 24px; }
+.visita-cap { margin-bottom: 48px; }
+.visita-cap p { color: var(--on-dark-muted); font-size: 1.1rem; }
+.botigues { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 2.4vw, 40px); margin-bottom: 36px; }
+.botiga { display: flex; flex-direction: column; min-width: 0; }
+.botiga-foto { aspect-ratio: 1; overflow: hidden; background: var(--black-2); }
+.botiga-foto img { width: 100%; height: 100%; object-fit: cover; animation: apareix .4s var(--ease); }
+.botiga-minis { display: flex; gap: 6px; margin: 6px 0 24px; }
+.botiga-minis button { width: 72px; height: 56px; padding: 0; border: 2px solid transparent; background: none; opacity: .55; }
+.botiga-minis button:hover { opacity: 1; }
+.botiga-minis button[aria-pressed='true'] { border-color: #fff; opacity: 1; }
+.botiga-minis img { width: 100%; height: 100%; object-fit: cover; }
+.botiga h3 { font-stretch: 78%; font-weight: 800; font-style: italic; text-transform: uppercase; font-size: clamp(2rem, 3vw, 3rem); line-height: 1; margin-bottom: 8px; }
+.botiga-que { font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--on-dark-muted); min-height: 2.6em; }
+.botiga .accions { margin-top: auto; padding-top: 20px; }
+.adreça { font-size: 1.05rem; font-weight: 300; }
 .estat { display: inline-flex; align-items: center; gap: 9px; font-size: .86rem; color: var(--on-dark-muted); }
 .estat::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #7b7e84; }
 .estat.obert::before { background: #3ecf7c; }
-.horari { width: 100%; border-collapse: collapse; margin: 8px 0 10px; font-size: .9rem; font-variant-numeric: tabular-nums; }
-.horari th { text-align: left; font-weight: 400; }
-.horari th, .horari td { padding: 10px 0; border-bottom: 1px solid var(--line-dark); color: var(--on-dark-muted); }
-.horari td { text-align: right; }
-.horari tr.avui > * { color: #fff; font-weight: 700; }
-.visita .nota { color: var(--on-dark-muted); margin-bottom: 24px; }
-.mapa { position: relative; min-height: 520px; background: var(--black-2); }
-.mapa iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; filter: grayscale(1) invert(.9) contrast(.92); }
-.mapa-alt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--on-dark-muted); }
-@media (max-width: 900px) { .visita { grid-template-columns: 1fr; } .visita-text { padding-block: 64px 48px; } .mapa { min-height: 340px; } }
+.horari, .telefons { list-style: none; margin: 0; padding: 0; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.horari { border-top: 1px solid var(--line-dark); }
+.horari li, .telefons li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line-dark); }
+.horari span, .telefons span { color: var(--on-dark-muted); }
+.horari b { font-weight: 500; }
+.telefons a { font-weight: 600; text-decoration: none; white-space: nowrap; }
+.telefons a:hover { color: var(--accent); }
+.visita .nota { color: var(--on-dark-muted); }
+@media (max-width: 900px) { .botigues { grid-template-columns: minmax(0, 1fr); gap: 56px; } .botiga-que { min-height: 0; } }
 
 /* ---------- portades i catàleg ---------- */
 .portada { position: relative; display: flex; align-items: end; height: min(600px, 66vh); min-height: 420px; color: #fff; background: var(--black); overflow: hidden; }
