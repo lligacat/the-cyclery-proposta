@@ -12,7 +12,7 @@
 
   const BOTIGA = {
     nom: 'The Cyclery',
-    logo: 'https://pbs.twimg.com/profile_images/1180897378/thecyclery-logo2_400x400.jpg', // enllaçat des del perfil de X de la botiga
+    logo: 'img/logo-fosc.png', // el logo de la botiga sense fons (tools/logo-png.ps1, a partir d'img/logo.jpg)
     adreca: 'Ctra. de Berga, 139',
     poligon: 'Polígon Industrial Sant Isidre',
     poble: '08272 Sant Fruitós de Bages',

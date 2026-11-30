@@ -773,10 +773,8 @@
     if (!src) return;
     const prova = new Image();
     prova.onload = () => {
-      const quadrat = Math.abs(prova.naturalWidth / prova.naturalHeight - 1) < 0.05;
       $$('.logo').forEach((l) => {
         l.classList.add('amb-imatge');
-        l.classList.toggle('rodo', quadrat);
         l.innerHTML = `<img src="${src}" alt="The Cyclery Bikes &amp; Co.">`;
       });
     };
